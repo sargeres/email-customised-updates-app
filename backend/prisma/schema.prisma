@@ -1,0 +1,82 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  password      String
+  firstName     String?
+  lastName      String?
+  isActive      Boolean        @default(true)
+  emailVerified Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  interests     Interest[]
+  emailLogs     EmailLog[]
+
+  @@map("users")
+}
+
+model Interest {
+  id          String   @id @default(uuid())
+  userId      String
+  topic       String   // e.g., "AI", "3D Rendering", "Machine Learning"
+  subtopic    String?  // e.g., "Neural Networks", "Ray Tracing"
+  keywords    String[] // Array of keywords for filtering
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("interests")
+}
+
+model EmailLog {
+  id          String   @id @default(uuid())
+  userId      String
+  subject     String
+  content     String   @db.Text
+  status      EmailStatus @default(PENDING)
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("email_logs")
+}
+
+model Content {
+  id          String   @id @default(uuid())
+  title       String
+  description String?  @db.Text
+  url         String
+  source      String
+  topics      String[] // Topics this content relates to
+  keywords    String[] // Keywords for matching
+  publishedAt DateTime
+  fetchedAt   DateTime @default(now())
+  imageUrl    String?
+
+  @@index([publishedAt])
+  @@map("contents")
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
